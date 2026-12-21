@@ -11,8 +11,8 @@ Three-class plastic waste classification (bottle, cup, plastic bag) with a two-s
 | Protocol A (public data, scenarios E0-E5, main ratio) | https://www.kaggle.com/code/apaansih123/tesis-dwi-rr-run-protokol-a-baru |
 | Protocol B (public + field photographs, exploratory) | https://www.kaggle.com/code/apaansih123/tesis-dwi-rr-run-protokol-b-true |
 | Heavier imbalance ratios and additional seeds | https://www.kaggle.com/code/apaansih123/rasio-berat-dan-seed-tambahan-ada-di-sini |
-| Alpha study, series F1-F2 and G1-G2 | https://www.kaggle.com/code/apaansih123/run-alpha-study |
-| Alpha study, series F3-F4 (second session) | https://www.kaggle.com/code/zahrainazahraina/alpha-study-f3-f4-zahraina |
+| Alpha study, F1-F2 (version 1) and G1-G2 (version 2) | https://www.kaggle.com/code/apaansih123/run-alpha-study |
+| Alpha study, F3-F4 (version 1) and G3-G4 (version 2) | https://www.kaggle.com/code/zahrainazahraina/alpha-study-f3-f4-zahraina |
 
 ## Scenarios
 
