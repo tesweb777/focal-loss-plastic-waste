@@ -17,6 +17,17 @@ def balanced_class_weights(labels, num_classes):
     return (n / (num_classes * counts)).astype("float32")
 
 
+def class_balanced_weights(labels, num_classes, beta):
+    """Bobot class-balanced (Cui et al., 2019): w_i proporsional 1/E_n, E_n = (1-beta^n)/(1-beta),
+    dinormalkan agar jumlah bobot = jumlah kelas."""
+    counts = np.bincount(np.asarray(labels, dtype=int), minlength=num_classes).astype("float64")
+    if np.any(counts == 0):
+        raise ValueError(f"Ada kelas tanpa sampel pada data latih: {counts}")
+    effective = (1.0 - np.power(beta, counts)) / (1.0 - beta)
+    w = 1.0 / effective
+    return (w * num_classes / w.sum()).astype("float32")
+
+
 @keras.utils.register_keras_serializable(package="thesis")
 class CategoricalFocalLoss(keras.losses.Loss):
     """Focal loss multikelas dengan vektor alpha per kelas.

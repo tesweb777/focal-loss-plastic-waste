@@ -60,8 +60,16 @@ def run_one(exp_id, spec, run_idx, seed, args):
     val_gen = data.make_eval_generator(pub / "val")
     test_gen = data.make_eval_generator(pub / "test")
 
-    alpha = losses.balanced_class_weights(train_gen.classes, config.NUM_CLASSES)
-    print("alpha (balanced class weight):", dict(zip(config.CLASS_NAMES, alpha.round(3))))
+    mode = spec.get("alpha", "balanced")
+    if mode == "balanced":
+        alpha = losses.balanced_class_weights(train_gen.classes, config.NUM_CLASSES)
+    elif mode == "none":
+        alpha = None                      # focal loss bentuk dasar Lin et al. (2017), alpha = 1
+    elif mode == "cb":
+        alpha = losses.class_balanced_weights(train_gen.classes, config.NUM_CLASSES, spec["beta"])
+    else:
+        raise ValueError(f"mode alpha tidak dikenal: {mode}")
+    print(f"alpha ({mode}):", None if alpha is None else dict(zip(config.CLASS_NAMES, alpha.round(3))))
     loss = losses.build_loss(spec, alpha)
 
     mdl, base = model_lib.build_model(args.weights)
@@ -88,7 +96,8 @@ def run_one(exp_id, spec, run_idx, seed, args):
         "loss": spec["loss"], "gamma": spec["gamma"], "preprocess": config.PREPROCESS,
         "domain_aug": bool(config.DOMAIN_AUG), "tta": bool(tta),
         "fine_tune_from": int(args.fine_tune_from),
-        "alpha": dict(zip(config.CLASS_NAMES, [float(a) for a in alpha])),
+        "alpha_mode": mode, "beta": spec.get("beta"),
+        "alpha": None if alpha is None else dict(zip(config.CLASS_NAMES, [float(a) for a in alpha])),
         "epochs_run": {"stage1": len(h1.history["loss"]), "stage2": len(h2.history["loss"])},
     }
 
@@ -109,6 +118,15 @@ def run_one(exp_id, spec, run_idx, seed, args):
     else:
         print(f"[peringatan] {rw_dir} tidak ada: evaluasi generalisasi dilewati")
 
+    # evaluasi tambahan pada himpunan uji lain (mis. 78 foto uji Protokol B) untuk
+    # perbandingan A vs B pada set uji yang SAMA
+    if args.eval_extra:
+        ex_dir = Path(args.eval_extra)
+        if ex_dir.exists():
+            eval_both(data.make_eval_generator(ex_dir), "real_world_b78", "Real-world 78 foto")
+        else:
+            print(f"[peringatan] {ex_dir} tidak ada: evaluasi tambahan dilewati")
+
     with open(run_dir / "metrics.json", "w") as f:
         json.dump(result, f, indent=2)
 
@@ -118,7 +136,8 @@ def run_one(exp_id, spec, run_idx, seed, args):
     if not args.keep_weights:
         for w in run_dir.glob("*.weights.h5"):
             w.unlink(missing_ok=True)
-    for key, label in (("public_test", "test publik"), ("real_world", "real-world ")):
+    for key, label in (("public_test", "test publik"), ("real_world", "real-world "),
+                       ("real_world_b78", "real-world78")):
         if key not in result:
             continue
         m = result[key]
@@ -137,6 +156,7 @@ def main():
     ap.add_argument("--experiments", nargs="+", default=list(config.EXPERIMENTS),
                     choices=list(config.EXPERIMENTS))
     ap.add_argument("--runs", type=int, default=config.N_RUNS)
+    ap.add_argument("--run_start", type=int, default=1, help="mulai dari run ke-n (mis. 4 untuk seed 45)")
     ap.add_argument("--data_dir", default=str(config.DATA_DIR))
     ap.add_argument("--results_dir", default=str(config.RESULTS_DIR))
     ap.add_argument("--weights", default="imagenet", help="'imagenet' atau 'none' (uji cepat)")
@@ -154,6 +174,8 @@ def main():
     ap.add_argument("--keep_weights", action="store_true",
                     help="simpan berkas bobot tiap run (~190 MB/run; default dihapus "
                          "setelah evaluasi agar disk Kaggle tidak penuh)")
+    ap.add_argument("--eval_extra", default=None,
+                    help="folder uji tambahan (per kelas), mis. data_extra/real78")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     config.PREPROCESS = a.preprocess
@@ -163,7 +185,7 @@ def main():
         a.weights = None
 
     for exp_id in a.experiments:
-        for r in range(1, a.runs + 1):
+        for r in range(a.run_start, a.runs + 1):
             seed = config.RUN_SEEDS[(r - 1) % len(config.RUN_SEEDS)]
             run_one(exp_id, config.EXPERIMENTS[exp_id], r, seed, a)
     print("\nSelesai. Jalankan: python report.py")
