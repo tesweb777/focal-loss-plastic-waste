@@ -31,6 +31,36 @@ Public images come from TrashBox and TACO (a 1,000-image subset, split 700/150/1
 
 Open a notebook on Kaggle, attach the dataset, enable GPU, and run all cells. Per-run results are saved as JSON/CSV in the notebook output folder.
 
+## Where each table of the manuscript comes from
+
+| Manuscript table | Content | Location |
+|---|---|---|
+| Table II | Loss scenarios (E0-E5, F1-F4, G1-G4) | `code/config.py` (`EXPERIMENTS`) |
+| Tables III-IV | Protocol A, ratio 3.3:1, scenarios E0-E5, seeds 42-44 | `results/protokol-a` (E0-E2) and `results/protokol-a-e3-e5` (E3-E5) |
+| Tables III-IV | Protocol A, seeds 45-46 (additional seeds) | Kaggle notebook "Rasio Berat dan Seed Tambahan", version 3 |
+| Tables V-VI | Alpha study (F1-F4, G1-G4), five seeds | `results/alpha-study` |
+| Table VII | Ratio 50:35:1, scenarios E0-E5, three seeds | `results/rasio-50-35-1` |
+| Table VII | Ratio 10:7:1, five seeds | Kaggle notebook "Rasio Berat dan Seed Tambahan", versions 1-2 |
+| Table VIII | Protocol B (exploratory domain adaptation) | Kaggle notebook "Tesis Dwi RR RUN_PROTOKOL_B = True" |
+
+Each `all_runs_*.csv` file lists one row per run (accuracy, macro precision/recall/F1, and per-class recall).
+Files without the `_plain` suffix are the main results with test-time augmentation; `_plain` files are the
+ablation without it. `public_test` is the 150-image internal test set, `real_world` the 130 field photographs,
+and `real_world_b78` the 78-photograph subset.
+
+## Reproducing a run
+
+```
+python prepare_data.py --raw_dir <public dataset> --real_raw_dir <field photographs>
+python run_experiments.py --experiments E0 E1 E3 F2 G2 --runs 5
+python report.py
+```
+
+All scenarios (E0-E5, F1-F4, G1-G4) are available through `--experiments`. Seeds 45-46 were run with
+`--run_start 4 --runs 5`. The data splits use the fixed seed 42, so they can be regenerated with
+`prepare_data.py`. Code comments are in Indonesian.
+
+
 ## Licence
 
 MIT (code). Datasets keep their original licences.
